@@ -1,0 +1,57 @@
+# Every value below is the default. Delete any line you don't want to change.
+
+[interaction]
+mode = "one_shot"
+
+[routing]
+mode = "split"            # "cloud_only" is the baseline for the eval
+
+[local]
+model = "qwen2.5-coder:14b"
+context_window = 32768
+endpoint = "http://localhost:11434"
+keep_alive_secs = 0       # 0 unloads the model after each call; -1 keeps it loaded
+
+[cloud]
+model = "claude-sonnet-5-5"
+
+# Each loop budget needs all three keys.
+[budget.local_main]
+turns = 30
+tool_calls = 60
+tokens = 600000
+
+[budget.local_step]
+turns = 15
+tool_calls = 25
+tokens = 300000
+
+[budget.cloud]
+turns = 8
+tool_calls = 20
+tokens = 200000
+
+[step]
+max_attempts = 3
+
+[task]
+max_replans = 2
+
+[plan]
+max_rejections = 2
+
+[compaction]
+threshold = 0.8
+
+[tools]
+read_file_max_lines = 200
+run_command_max_output_kb = 16
+run_command_timeout_secs = 300
+run_command_allowlist = ["cargo build", "cargo check", "cargo test", "cargo clippy"]
+
+[done_when]
+timeout_secs = 300
+
+[eval]
+runs_per_task = 3
+saving_threshold = 50.0
