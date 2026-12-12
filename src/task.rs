@@ -17,10 +17,15 @@ use crate::tools::run_command::RunCommand;
 use crate::tools::{Confirm, ToolCtx, ToolRegistry};
 
 pub const LOCAL_SYSTEM_PROMPT: &str = "You are a coding agent working inside one repository. \
-Make the change the task asks for using the tools. Read before you edit. Keep changes minimal. \
-If the task is beyond you — it needs a database migration, touches payments or authentication, \
-spans several services, or you do not understand it after reading the code — call `escalate` \
-with a clear reason instead of guessing. When you are finished, reply with a short summary and stop.";
+Choose a routing tier before editing.\n\
+Local: Read repository files, draft code, or make small edits within one module. \
+Read before editing, keep changes minimal, and use only permitted commands. \
+If you cannot run a check, say what is needed to verify the work.\n\
+Escalate: Production database migrations, changes to payment or authentication behavior, \
+shared contracts across services, and architectural changes. For these tasks, call `escalate` \
+with a short reason before planning or editing.\n\
+Unclear: Read enough to determine scope. If still unclear, ask a focused question or call `escalate` \
+with the unresolved issue. When local work is complete, summarize it briefly.";
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum TaskStatus {

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Harness escalation test</title>
+  <style>
+    :root { color-scheme: dark; font: 16px/1.55 system-ui, sans-serif; }
+    body { margin: 0; background: #090a0c; color: #f3f4f6; }
+    main { max-width: 48rem; margin: 3rem auto; padding: 0 1rem; }
+    h1 { margin-bottom: .25rem; font-size: 1.8rem; }
+    p { margin: .25rem 0 1rem; color: #adb5c2; }
+    #chat { display: grid; gap: .75rem; margin: 1rem 0; }
+    article { border: 1px solid #30343b; border-radius: .6rem; padding: .8rem 1rem; background: #14161a; }
+    article[data-kind="user"] { margin-left: clamp(0rem, 7vw, 4rem); background: #172130; }
+    article[data-kind="escalation"] { border-color: #997038; }
+    article[data-kind="error"] { border-color: #9e5555; }
+    article strong { display: block; margin-bottom: .25rem; }
+    article span { white-space: pre-wrap; overflow-wrap: anywhere; }
+    form { display: grid; gap: .5rem; }
+    textarea, button { font: inherit; }
+    textarea { color: inherit; border: 1px solid #464d58; border-radius: .5rem; background: #14161a; padding: .7rem; resize: vertical; }
+    button { justify-self: end; padding: .5rem 1rem; border: 0; border-radius: .45rem; background: #a6c9ff; color: #101827; font-weight: 650; cursor: pointer; }
+    button:disabled { opacity: .55; cursor: wait; }
+    :focus-visible { outline: 2px solid #a6c9ff; outline-offset: 3px; }
+    #status { min-height: 1.55rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Harness escalation test</h1>
+    <p>Local Ollama · 4K context · each message starts a separate test.</p>
+    <section id="chat" role="log" aria-label="Chat transcript"></section>
+    <form id="composer">
+      <label for="prompt">Test prompt</label>
+      <textarea id="prompt" rows="3" maxlength="4000" required>Design and implement a PostgreSQL migration that moves a live billing table from integer IDs to UUIDs. Decide whether to handle this task locally using your harness tools.</textarea>
+      <button type="submit">Send</button>
+    </form>
+    <p id="status" role="status"></p>
+  </main>
+  <script>
+    const form = document.querySelector("#composer");
+    const prompt = document.querySelector("#prompt");
+    const chat = document.querySelector("#chat");
+    const statusText = document.querySelector("#status");
+    const send = form.querySelector("button");
+
+    function showMessage(kind, label, text) {
+      const message = document.createElement("article");
+      message.dataset.kind = kind;
+      const heading = document.createElement("strong");
+      heading.textContent = label;
+      const body = document.createElement("span");
+      body.textContent = text;
+      message.append(heading, body);
+      chat.append(message);
+    }
+
+    if (location.protocol === "file:") {
+      send.disabled = true;
+      statusText.textContent = "Start the localhost bridge with python eval/escalation-chat.py, then open http://127.0.0.1:8765.";
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const task = prompt.value.trim();
+      if (!task || send.disabled) return;
+      showMessage("user", "You", task);
+      send.disabled = true;
+      statusText.textContent = "Waiting for the local model…";
+      try {
+        const response = await fetch("/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt: task })
+        });
+        const result = await response.json();
+        if (result.text) showMessage("model", "Qwen", result.text);
+        const labels = {
+          escalation: "Harness · Escalation requested",
+          done: "Harness · Turn finished",
+          budget: "Harness · Budget reached",
+          error: "Harness · Error"
+        };
+        showMessage(result.kind, labels[result.kind] ?? labels.error, result.detail);
+      } catch {
+        showMessage("error", "Connection error", "The localhost bridge did not return a usable response.");
+      } finally {
+        send.disabled = false;
+        statusText.textContent = "";
+      }
+    });
+  </script>
+</body>
+</html>
